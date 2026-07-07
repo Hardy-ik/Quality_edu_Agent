@@ -4,4 +4,3 @@ langchain-groq
 yt-dlp
 openai-whisper
 python-dotenv
-pydantic
