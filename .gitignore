@@ -1,1 +1,4 @@
 .env
+/.venv/Lib/site-packages/__pycache__
+/.venv/Lib/site-packages
+/.venv
