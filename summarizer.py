@@ -103,7 +103,19 @@ def download_youtube(url):
             'quiet': False,
             'no_warnings': False
         }
-        
+
+        # YouTube increasingly blocks requests from servers/datacenters with
+        # "Sign in to confirm you're not a bot". Passing cookies from a real,
+        # logged-in browser session works around this. See README for how to
+        # export a cookies.txt file.
+        cookies_file = os.getenv("YOUTUBE_COOKIES_FILE")
+        if cookies_file and os.path.exists(cookies_file):
+            ydl_opts['cookiefile'] = cookies_file
+            print(f"🍪 Using cookies file: {cookies_file}")
+        else:
+            print("⚠️ No YOUTUBE_COOKIES_FILE set — downloads may fail with "
+                  "'Sign in to confirm you're not a bot' on hosted deployments.")
+
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.download([url])
         

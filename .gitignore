@@ -2,3 +2,4 @@
 /.venv
 *.mp3
 audio
+__pycache__/summarizer.cpython-310.pyc

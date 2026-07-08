@@ -7,7 +7,7 @@ load_dotenv()
 
 # Page config
 st.set_page_config(
-    page_title="📚 Lecture Summarizer AI",
+    page_title="Lecture Summarizer AI",
     page_icon="📚",
     layout="wide"
 )
