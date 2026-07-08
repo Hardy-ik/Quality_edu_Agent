@@ -84,26 +84,28 @@ def transcribe_video(audio_path):
 def download_youtube(url):
     """Download YouTube audio using yt-dlp"""
     try:
-        # Get ffmpeg path
         ffmpeg_path = get_ffmpeg_path()
         if ffmpeg_path:
             print(f"✅ Found FFmpeg at: {ffmpeg_path}")
         
-        # Set output template
-        output_template = "audio"
+        output_template = "%(id)s_audio.%(ext)s"
         
         ydl_opts = {
-            'format': 'bestaudio/best',
+            'format': 'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best',
             'outtmpl': output_template,
             'postprocessors': [{
                 'key': 'FFmpegExtractAudio',
                 'preferredcodec': 'mp3',
             }],
-            'ffmpeg_location': ffmpeg_path if ffmpeg_path else None,  # Explicitly tell yt-dlp where ffmpeg is
+            'postprocessor_args': {
+                'FFmpegExtractAudio': ['-q:a', '0'],  # Best audio quality
+            },
+            'ffmpeg_location': ffmpeg_path if ffmpeg_path else None,
             'quiet': False,
-            'no_warnings': False
+            'no_warnings': False,
+            'ignoreerrors': False,
+            'extractor_retries': 3,
         }
-
         # YouTube increasingly blocks requests from servers/datacenters with
         # "Sign in to confirm you're not a bot". Passing cookies from a real,
         # logged-in browser session works around this. See README for how to
@@ -128,16 +130,25 @@ def download_youtube(url):
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.download([url])
         
-        # Check for the file
-        possible_files = ["audio.mp3", "audio.webm", "audio.m4a"]
-        for filename in possible_files:
-            if os.path.exists(filename):
-                return filename
+        # Robust file detection
+        import glob
+        downloaded_files = glob.glob("*_audio.*")
+        if downloaded_files:
+            for f in downloaded_files:
+                if f.endswith('.mp3'):
+                    return f
+            return downloaded_files[0]
+        
+        # Fallback
+        for pattern in ["*_audio.mp3", "*_audio.webm", "*_audio.m4a"]:
+            matches = glob.glob(pattern)
+            if matches:
+                return matches[0]
         
         return "Audio file not created"
             
     except Exception as e:
-        return f"Error downloading: {str(e)}"
+        return f"Error downloading: {str(e)}"         
 
 def process_video(url=None, file_path=None):
     """Main function to process video and generate summary"""
