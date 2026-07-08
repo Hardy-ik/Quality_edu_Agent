@@ -115,6 +115,27 @@ Quality_edu_Agent/
 
 ---
 
+## 🚀 Deploying to Render
+
+This repo includes a `Dockerfile` that installs FFmpeg and deno, and binds Streamlit to the port Render assigns at runtime.
+
+1. Push `Dockerfile` and `.dockerignore` to your repo alongside the existing files.
+2. In the Render dashboard: **New → Web Service** → connect this repo.
+3. Render will detect the `Dockerfile` automatically — no build/start command needed, they're baked into the image.
+4. Under **Environment**, add:
+   - `GROQ_API_KEY` = your Groq key
+   - `YOUTUBE_COOKIES_FILE` = `/etc/secrets/youtube_cookies.txt` (see next step)
+5. Under **Secret Files**, add a file named `youtube_cookies.txt` (Render mounts secret files at `/etc/secrets/<filename>`) and paste in the contents of a cookies.txt exported from a logged-in YouTube session (see the cookies section above). Do **not** commit this file to the repo.
+6. Deploy. First build will take a while — it's pulling PyTorch and Whisper.
+
+**Sizing note:** Whisper (`base` model) plus PyTorch need more than Render's free-tier 512MB RAM typically allows. If you hit out-of-memory errors on deploy, either upgrade to a paid instance type or switch to a smaller model in `summarizer.py`:
+```python
+model = whisper.load_model("tiny")  # instead of "base"
+```
+`tiny` is faster and lighter but somewhat less accurate, especially on Hindi audio.
+
+---
+
 ## 🩹 Troubleshooting
 
 | Symptom | Cause | Fix |
@@ -138,4 +159,4 @@ Quality_edu_Agent/
 
 ## 📄 License
 
-Made by Me (Hardik). HEHHEHEHEHEHEH
+Made by Hardik(Me). HEHHEHEE
