@@ -108,10 +108,19 @@ def download_youtube(url):
         # "Sign in to confirm you're not a bot". Passing cookies from a real,
         # logged-in browser session works around this. See README for how to
         # export a cookies.txt file.
+        #
+        # yt-dlp writes updated session cookies back to this file after use,
+        # but on Render (and similar hosts) the Secret File is mounted
+        # read-only at /etc/secrets/..., so we copy it to a writable temp
+        # path first and point yt-dlp at the copy instead of the original.
         cookies_file = os.getenv("YOUTUBE_COOKIES_FILE")
         if cookies_file and os.path.exists(cookies_file):
-            ydl_opts['cookiefile'] = cookies_file
-            print(f"🍪 Using cookies file: {cookies_file}")
+            import shutil as _shutil
+            import tempfile
+            writable_cookies = os.path.join(tempfile.gettempdir(), "youtube_cookies_writable.txt")
+            _shutil.copyfile(cookies_file, writable_cookies)
+            ydl_opts['cookiefile'] = writable_cookies
+            print(f"🍪 Using cookies file (writable copy): {writable_cookies}")
         else:
             print("⚠️ No YOUTUBE_COOKIES_FILE set — downloads may fail with "
                   "'Sign in to confirm you're not a bot' on hosted deployments.")
