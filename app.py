@@ -26,7 +26,7 @@ st.markdown("---")
 with st.sidebar:
     st.header("⚙️ Settings")
     st.markdown("**Language:** English + Hindi")
-    st.markdown("**Model:** Groq Mixtral-8x7B")
+    st.markdown("**Model:** Groq openai/gpt-oss-20b")
     st.markdown("**Transcription:** Whisper (base)")
     st.markdown("**SDG Goal:** #4 Quality Education")
     st.markdown("---")

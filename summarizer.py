@@ -1,40 +1,58 @@
 import os
+import platform
+import shutil
 import subprocess
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 import whisper
 import yt_dlp
-import os
-os.environ["PATH"] = r"C:\ffmpeg\bin" + os.pathsep + os.environ["PATH"]
+
 load_dotenv()
 
+# Only force a Windows-specific ffmpeg location if we're actually on Windows.
+# On Linux/Render/Mac this used to silently break because C:\ffmpeg\bin
+# doesn't exist there.
+if platform.system() == "Windows" and os.path.exists(r"C:\ffmpeg\bin"):
+    os.environ["PATH"] = r"C:\ffmpeg\bin" + os.pathsep + os.environ["PATH"]
+
 # Load Groq model
+# NOTE: mixtral-8x7b-32768 has been decommissioned by Groq.
+# Check https://console.groq.com/docs/models for the current list if this
+# model ever gets deprecated too.
 llm = ChatGroq(
-    model="mixtral-8x7b-32768",
+    model="openai/gpt-oss-20b",
     api_key=os.getenv("GROQ_API_KEY")
 )
 
 def get_ffmpeg_path():
-    """Get the correct ffmpeg path"""
-    # Common paths where ffmpeg might be installed
-    possible_paths = [
-        r"C:\ffmpeg\bin\ffmpeg.exe",
-        r"C:\Program Files\ffmpeg\bin\ffmpeg.exe",
-        r"C:\Program Files (x86)\ffmpeg\bin\ffmpeg.exe",
-    ]
-    
-    for path in possible_paths:
-        if os.path.exists(path):
-            return path
-    
-    # Try to find in PATH
+    """Get the correct ffmpeg path, cross-platform."""
+
+    # 1. Check PATH first (works on Linux/Render, Mac, and Windows if
+    #    ffmpeg was added to PATH properly)
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+
+    # 2. Windows-specific fallback locations
+    if platform.system() == "Windows":
+        possible_paths = [
+            r"C:\ffmpeg\bin\ffmpeg.exe",
+            r"C:\Program Files\ffmpeg\bin\ffmpeg.exe",
+            r"C:\Program Files (x86)\ffmpeg\bin\ffmpeg.exe",
+        ]
+        for path in possible_paths:
+            if os.path.exists(path):
+                return path
+
+    # 3. Last resort: ask the OS directly
     try:
-        result = subprocess.run(['where', 'ffmpeg'], capture_output=True, text=True)
-        if result.returncode == 0:
+        which_cmd = "where" if platform.system() == "Windows" else "which"
+        result = subprocess.run([which_cmd, "ffmpeg"], capture_output=True, text=True)
+        if result.returncode == 0 and result.stdout.strip():
             return result.stdout.strip().split('\n')[0]
-    except:
+    except Exception:
         pass
-    
+
     return None
 
 def summarize(text):
